@@ -240,7 +240,7 @@ The types below run from global to local.
 
 | Type | WKT 2 | Components | Third component | Link to the geodetic datum | Coordinate space |
 |------|-------|------------|-----------------|----------------------------|-------------------|
-| **Geocentric (ECEF)** | `GEODCRS`, `CS[Cartesian, 3]` | X, Y, Z | Cartesian axis; no height | Direct | GLOBE |
+| **Geocentric (Earth-centred, Earth-fixed, ECEF)** | `GEODCRS`, `CS[Cartesian, 3]` | X, Y, Z | Cartesian axis; no height | Direct | GLOBE |
 | **Geographic 3D** | `GEOGCRS`, `CS[ellipsoidal, 3]` | longitude, latitude, height | Ellipsoidal height | Direct | — (angular) |
 | **Geographic compound** | `COMPOUNDCRS` (`GEOGCRS` 2D + `VERTCRS`) | longitude, latitude, height | Gravity-related height | Direct; ellipsoidal height through the vertical datum's geoid model | — (angular) |
 | **Projected compound** | `COMPOUNDCRS` (`PROJCRS` + `VERTCRS`) | easting, northing, height | Gravity-related height | Map projection of the base geographic CRS | GRID |
@@ -263,8 +263,8 @@ the value, not on the CRS type. Under this proposal, a source position may be
 recorded in any of the computable types above, in the units that the WKT
 declares, for example degrees and metres for a geographic CRS. Geometry
 positions and ordinary xformOp translations are lengths in scene units.
-Under proposed [requirement 12](#functional-requirements), an angular
-coordinate is never read as a scene distance. Under proposed
+Under [requirement 12](#functional-requirements), an angular
+coordinate is never read as a scene distance. Under
 [requirement 21](#functional-requirements), a resolution that cannot be
 completed is a detectable failure and does not place content. This includes
 an out-of-domain or non-finite result on a geographic path.
@@ -318,6 +318,7 @@ For dynamic datums, a CRS definition can include a frame reference epoch in
 `COORDINATEMETADATA` wrapper with `EPOCH[...]` illustrates
 [roadmap question 15](#roadmap-question-15-coordinate-epochs),
 which is outside the initial CRS-only scope.
+
 ## Case study for the WGS 84 approach
 
 WGS 84 (EPSG:4326) became the dominant geographic CRS mainly because GPS uses it natively: every GPS receiver outputs coordinates in this datum. It is a global geodetic reference, so unlike national datums it works anywhere on Earth with one definition. Web mapping reinforced that position. GeoJSON mandates WGS 84, and most APIs and OGC standards default to it. Because WGS 84 is a simple longitude/latitude geographic CRS, its coordinates are human-readable and easy to re-project.
@@ -343,19 +344,19 @@ The applied `WGS84ReferencePositionAPI` establishes a global anchor at the follo
 - Longitude: 2.2945 E
 - Altitude: 33.0 m (height above the WGS84 ellipsoid)
 
-A runtime engine then converts that position to Earth-Centered, Earth-Fixed (ECEF) coordinates and rotates the result into a Local Tangent Plane, such as East-North-Up (ENU).
+A runtime engine then converts that position to ECEF coordinates and rotates the result into a Local Tangent Plane, such as East-North-Up (ENU).
 
-### Limitations of only using a WGS 84 anchor point
+### Limitations of a single WGS 84 anchor point
 
 A single WGS 84 anchor point is likely sufficient for visual effects work, but it is inadequate for high-precision survey and construction, for two main reasons.
 
 1. The datum is ambiguous. The term "WGS84" technically denotes a datum ensemble, whose inherent accuracy is low, at approximately 2 meters. WGS84 coordinates are dynamic: they change over time with tectonic plate motion, by up to 10 cm per year. For WGS84 coordinates to be accurate, they must be provided with the corresponding realization and measurement epoch (e.g., "WGS 84 (G2296) at epoch 2026.25"). Standard USD schemas currently do not support recording that realization and epoch.
 
-2. The axis orientation is imprecise. The current definition of "USD North" is not precise enough to align with the "True North" of a national geodetic Coordinate Reference System (CRS). Furthermore, AECO projects often require heights to be referenced to the geoid (orthometric height) for gravity-dependent systems, such as drainage. Current USD methods cannot align precisely with a local vertical system such as IGN 69, or with a map projection such as Lambert 93. IGN 69 and Lambert 93 are, for example, the official systems used for AECO projects in France.
+2. The axis orientation is imprecise. The current definition of "USD North" is not precise enough to align with the "True North" of a national geodetic CRS. Furthermore, AECO projects often require heights to be referenced to the geoid (orthometric height) for gravity-dependent systems, such as drainage. Current USD methods cannot align precisely with a local vertical system such as IGN 69, or with a map projection such as Lambert 93. IGN 69 and Lambert 93 are, for example, the official systems used for AECO projects in France.
 
 ## Encoding the CRS: OGC WKT 2 (ISO 19162:2019)
 
-We propose adding support to the OpenUSD schemas for describing the Coordinate Reference System (CRS) as a self-contained [WKT v2.1.11](https://docs.ogc.org/is/18-010r11/18-010r11.pdf) string ("Well-known text representation of coordinate reference systems"). WKT v2.1.11 is equivalent to [ISO 19162:2019](https://www.iso.org/standard/76496.html).
+This proposal adds OpenUSD schema support for describing a CRS as a self-contained [WKT v2.1.11](https://docs.ogc.org/is/18-010r11/18-010r11.pdf) string ("Well-known text representation of coordinate reference systems"). WKT v2.1.11 is equivalent to [ISO 19162:2019](https://www.iso.org/standard/76496.html).
 
 This section covers the encoding only.
 [Design overview](#design-overview) and [Detailed design](#detailed-design)
@@ -366,7 +367,7 @@ WKT 2 has three benefits for this purpose.
 
 - WKT 2 is a mature, ISO-compliant format, widely adopted in GIS and engineering.
 - WKT 2 is self-contained. A WKT 2 string encodes the CRS definition (ellipsoid, datum, projection, and units) in a single string, so reading that definition requires no registry lookup. Computing a transformation may still need the transformation engine's operation database or grids.
-- WKT 2 supports an accurate definition of any Coordinate Reference System.
+- WKT 2 supports an accurate definition of any CRS.
 
 ### WKT examples
 
@@ -542,7 +543,7 @@ Conformance is not survey data.
 Conformance is identical for every instance of that asset,
 and the asset stays reusable because conformance is kept separate from placement.
 
-### Terms that collide
+### Terms with conflicting meanings across industries
 
 The industries this proposal serves use the word **base** for three different things,
 and this proposal never uses the word unqualified.
@@ -567,7 +568,7 @@ The word **local** has two established and incompatible uses.
   Distances on the grid can include scale distortion relative to ground distances.
   This proposal calls such a grid a **project grid**.
 - In GIS, **local** often means a topocentric CRS such as
-  east-north-up (ENU), whose horizontal axes define a tangent plane.
+  ENU, whose horizontal axes define a tangent plane.
   The vertical component of a topocentric CRS retains the departure from that plane,
   and flattening the surface onto the plane discards that departure.
   This proposal calls such a CRS a **topocentric CRS**.
@@ -631,6 +632,7 @@ The proposed design follows eight principles.
 8. The design is **interoperable**.
    The design should facilitate round-trip exchange
    with glTF (geospatial extension), IFC, CityGML, and OGC 3D Tiles.
+
 ### Functional requirements
 
 <!--
@@ -723,7 +725,7 @@ The question table identifies the complete proposed contracts
 for frames, coordinate roles and declarations.
 Proposing a definition and agreeing to it are distinct steps.
 
-**The CRS itself**
+#### The CRS itself
 
 1. **Self-contained definitions.**
    A CRS recorded in a scene can be read from the scene alone,
@@ -823,7 +825,7 @@ Proposing a definition and agreeing to it are distinct steps.
     merely to make text equal. Identical text does not establish that a requested
     coordinate operation can be omitted.*
 
-**Attaching a CRS to content**
+#### Attaching a CRS to content
 
 5. **A discoverable CRS.**
    The CRS in which any authored position is expressed
@@ -883,7 +885,7 @@ Proposing a definition and agreeing to it are distinct steps.
    a request for the dataset's locations in another supported CRS returns
    the adjusted placement, not the unadjusted locations.*
 
-**Saying where content is**
+#### Saying where content is
 
 9. **Positions, and offsets from them.**
    Content is placed by a position, orientation and scale with defined meaning
@@ -1001,7 +1003,8 @@ Proposing a definition and agreeing to it are distinct steps.
     and one rotation that corrects the asset's up axis and is the same every time.
     Recording the rotation with the placements copies it into fifty survey records,
     where it cannot be told apart from a value that a surveyor measured.*
-**Resolving a scene**
+
+#### Resolving a scene
 
 16. **One CRS out.**
     Content expressed in any number of CRSs resolves into one output CRS
@@ -1087,7 +1090,7 @@ Proposing a definition and agreeing to it are distinct steps.
     *Take two samples on the WGS 84 equator, one degree of longitude
     either side of the prime meridian, both at zero ellipsoidal height.
     Interpolating in the recording CRS puts the midpoint on the surface.
-    Converting the samples to Earth-centered, Earth-fixed coordinates first
+    Converting the samples to ECEF coordinates first
     and interpolating there puts the midpoint about 971 m inside the ellipsoid.
     Telemetry from GPS, AIS (the ship Automatic Identification System)
     or ADS-B (aircraft Automatic Dependent Surveillance–Broadcast)
@@ -1156,7 +1159,7 @@ Proposing a definition and agreeing to it are distinct steps.
     it does not require an analysis algorithm, a storage format
     or interpolation of measurement values.*
 
-**Project extent and precision**
+#### Project extent and precision
 
 22. **A CRS suited to the project's size.**
     The scheme supports site, regional and global projects
@@ -1194,7 +1197,7 @@ Proposing a definition and agreeing to it are distinct steps.
     A stated tolerance implies a maximum extent under one position,
     and content larger than that extent is split across several positions.*
 
-**Interoperability and verification**
+#### Interoperability and verification
 
 25. **Additive for consumers that ignore it.**
     A consumer that does not interpret the geospatial information
@@ -1271,7 +1274,7 @@ Proposing a definition and agreeing to it are distinct steps.
     to centimetres, so agreement at the millimetre scale is finer than
     the accuracy of the source data.*
 
-**Illustrative geographic data workflows**
+#### Illustrative geographic data workflows
 
 In the two workflows below, geographic datasets supply measurements
 for analysis as well as optional visualizations,
@@ -1292,9 +1295,9 @@ the measurements independently of a visualization, and coordinates back
 out in a named CRS. The two workflows illustrate requirements 8, 12, 17, 18, 19, 22 and 30
 and support the geographic-source intent recorded in the decision on question 1.
 Naming candidate output CRSs in these workflows leaves open how native
-geographic positions are recorded and whether the Target CRS may be geographic.
+geographic positions are recorded and whether the target CRS may be geographic.
 
-**Functional decisions and remaining questions**
+#### Functional decisions and remaining questions
 
 <!--
 Editing note for this table, for people and for agents alike.
@@ -1348,11 +1351,11 @@ Each runtime rule has one authoritative location, in the detailed design or in
 in [Appendix C](#appendix-c-distinguishing-examples) are informative. Behavior pending
 review is defined, not missing, and coverage by an implementation does not establish adoption by the group.
 
-#### Decision on question 1: geographic source positions
+##### Decision on question 1: geographic source positions
 
 Under this decision, a model-placement position may be expressed in a geographic CRS,
 including as samples over time.
-The decision makes explicit the geographic CRS support listed in the background
+The decision makes explicit the geographic CRS support listed in the Background section
 and the latitude/longitude/height anchor illustrated in the October 2 discussion.
 Angular position components are distinct
 from the model's ordinary length-valued transforms and offsets.
@@ -1363,7 +1366,7 @@ Permitting a geographic source position leaves open whether geographic coordinat
 provide the scene context for resolved geometry, oriented frames or bounds;
 question 9 covers that.
 
-#### Decision on question 2: CRS placement attributes
+##### Decision on question 2: CRS placement attributes
 
 In this proposal, source position and physical model attitude are authored inputs,
 distinct from ordinary USD transforms.
@@ -1385,7 +1388,7 @@ proposed below, remain under model and runtime review.
 The equivalent quaternion is computed from the tuple
 and is not authored as a second source property.
 
-#### Decision on question 5: the position and offset boundary
+##### Decision on question 5: the position and offset boundary
 
 Under this decision, a direct CRS binding on model content
 establishes an anchor on the composed prim.
@@ -1394,14 +1397,14 @@ Descendants of the anchor inherit its coordinate context and use ordinary scene 
 until another direct binding establishes a new anchor.
 An inherited CRS does not make each child translation
 a new absolute CRS position.
-The terms Anchor and Position and offset, together with binding inheritance,
+The defined terms anchor, position and offset, together with binding inheritance,
 already define this boundary, so no second boundary declaration is required.
 The proposed authored-properties table under CRS association and model placement
 defines the authored position and attitude.
 The decision on question 3 specifies the coordinate context of project adjustments,
 which use ordinary USD transforms after CRS placement and resolution.
 
-#### Decision on question 6: coordinate order
+##### Decision on question 6: coordinate order
 
 The semantic tuple order is agreed,
 and so is the reversal of axis adaptation at the engine boundary.
@@ -1411,7 +1414,7 @@ the rules. Engine-native array order does not define a second convention.
 The interpretation of geographic scene charts
 is reviewed separately under question 9.
 
-#### Decision on question 11: coordinate domains and property roles
+##### Decision on question 11: coordinate domains and property roles
 
 Requirements 6 and 7 already establish
 composed subtree scope and independent source CRSs.
@@ -1423,7 +1426,7 @@ The association uses an Xformable carrier prim, which preserves native values
 and permits the project adjustments that requirement 8 already requires.
 The association, dimensionality and consistency rules are proposed for review.
 
-#### Decision on question 14: explicit export
+##### Decision on question 14: explicit export
 
 Requirements 19 and 30 already specify the export obligations.
 An explicit resolved export records its output CRS and,
@@ -1448,7 +1451,7 @@ about the original trajectory between samples.
 USD Core has no authored interpolation-mode field,
 and the proposed rules do not introduce one.
 
-#### Decision on question 4: authored unit and up-axis conformance
+##### Decision on question 4: authored unit and up-axis conformance
 
 Under this decision, the writer or scene assembler authors the correctives
 that bring model content into the units and up axis of the destination stage,
@@ -1461,7 +1464,7 @@ Unit and up-axis conformance is separate from instance placement under requireme
 It is also separate from interpreting the units that a CRS declares,
 and from performing a requested coordinate conversion.
 
-#### Decision on question 3: working context and placement order
+##### Decision on question 3: working context and placement order
 
 An independently bound dataset retains its source CRS and coordinates.
 In the agreed order, resolution converts the source placement into the working CRS,
@@ -1471,7 +1474,7 @@ Descendant xformOps retain their model-local meaning.
 The anchor's project adjustment includes its ordinary scale, rotation and translation.
 Resolution adds no further implicit adjustment stack to the final result.
 An inverse query reverses these steps when the required inverse is available.
-Feedback also supports a working context taken from the enclosing binding,
+Author feedback also supports a working context taken from the enclosing binding,
 with a fallback, and a pivot at the model origin.
 Descendant offsets must remain reusable when an asset is
 referenced into another project.
@@ -1480,7 +1483,7 @@ the raw adjustment numbers are not reused along different output axes.
 The exact conventions for the chart, the complete stack, resets and instances
 remain a follow-up candidate, proposed in [evaluation](#evaluation).
 
-#### Decision on question 7: site calibration
+##### Decision on question 7: site calibration
 
 Site calibration, also called localization, relates a site's local grid to a
 known Earth-referenced base CRS. A derived CRS records the base and the supported
@@ -1495,7 +1498,7 @@ This decision answers the functional question from the October 2 discussion.
 It does not require an engine to support every calibration method,
 and it does not remove the resource checks in requirement 21.
 
-#### Decision on question 8: consumer-selected output context
+##### Decision on question 8: consumer-selected output context
 
 Under this decision, the CRS that the consumer requests
 is the resolved output context.
@@ -1510,7 +1513,7 @@ it is not a new output mode to design.
 The proposal under question 9 adds the associated Cartesian scene chart
 for geographic output.
 
-#### Decision on question 12: dependency declaration
+##### Decision on question 12: dependency declaration
 
 The use of existing Profiles metadata,
 and the three coverage meanings (complete-positive, complete-empty and unknown),
@@ -1520,7 +1523,7 @@ specifies conservative maintenance, entrypoint coverage above payloads,
 and validation before publishing.
 The versioned identities, and ownership of their approval, remain proposed.
 
-#### Decision on question 13: operation and resource responsibility
+##### Decision on question 13: operation and resource responsibility
 
 Under this decision, the transformation engine selects applicable geodetic operations
 between the authored source and selected output CRSs,
@@ -1548,7 +1551,7 @@ and must specify a distance measure for geographic coordinate outputs.
 Operation and resource controls authored in the scene,
 and coordinate epochs, remain roadmap work.
 
-#### Roadmap question 15: coordinate epochs
+##### Roadmap question 15: coordinate epochs
 
 Coordinate-epoch representation, interpretation and epoch-dependent resolution
 are outside the initial scope, but the initial scope does not foreclose them.
@@ -1601,7 +1604,7 @@ Weaker value sources masked by Core composition do not affect this check.
 
 ### CRS library pattern
 
-This proposal intends CRS definitions to be authored in shared **library layers**,
+Under this proposal, CRS definitions are authored in shared **library layers**,
 such as `crs_library.usda`, which any scene can reference:
 
 ```
@@ -1613,7 +1616,7 @@ crs_library.usda
 ```
 
 This pattern is analogous to shared material libraries
-in media and entertainment (M&E) workflows.
+in M&E workflows.
 Authoring tools can ship standard CRS libraries,
 and users can create custom libraries for local or site-specific CRS definitions.
 
@@ -1683,11 +1686,12 @@ The permitted local extent follows the precision and approximation contract
 required under question 13.
 The proposal does not impose a universal 1 km limit
 or change existing point storage types.
+
 ## Detailed design
 
 ### GeospatialCRS typed schema
 
-Under the proposed schema, an author (the writer) defines one complete CRS
+An author (the writer) defines one complete CRS
 as a WKT value and shares that definition.
 
 A consumer (the reader) uses the composed definition as the coordinate authority.
@@ -1757,7 +1761,7 @@ def CoordinateReferenceSystem "WGS84_UTM11N" (
 
 ### CRS association and model placement
 
-Under the proposed binding, an author (the writer) binds a model
+An author (the writer) binds a model
 and supplies the model's absolute position and physical attitude.
 
 A consumer (the reader) computes placement from those inputs
@@ -1898,7 +1902,7 @@ as well as the physical rotation.
 
 ### External measurement association
 
-Under the proposed association, an author (the writer) identifies
+An author (the writer) identifies
 the native asset, the selected field and the coordinate domain.
 
 A consumer (the reader) uses the declarations in the native format
@@ -1980,7 +1984,7 @@ same adjusted locations; adding a model anchor as well would place the locations
 
 ### Dependency declaration with Profiles
 
-Under the proposed declaration contract, a publisher (the writer)
+A publisher (the writer)
 maintains conservative coverage declarations outside payloads.
 
 A consumer (the reader) reads those declarations
@@ -2107,7 +2111,7 @@ still fails visibly. Accepting non-normal text does not authorize discarding an
 embedded operation or substituting the base CRS. Coordinate-epoch wrappers
 remain outside the initial profile.
 
-#### What token comparison establishes
+#### Token comparison and CRS equivalence
 
 Equal normalized text establishes identity of the preserved serialized
 definition. Different text establishes only that the serialized definitions
@@ -2127,6 +2131,7 @@ placement, project adjustment or a required operation.
 Axis reordering, unit conversion, authority-database replacement and dropping
 the conversion of a derived CRS such as a site calibration are not WKT string
 normalization. Resolution and normalization do not write source layers.
+
 ## Runtime coordinate transformation
 
 An author (the writer) provides the source CRS and the placement or measurement inputs.
@@ -2601,7 +2606,7 @@ A reader evaluates the exported authored samples under Core value resolution
 in their recorded output CRS. Evaluating exported samples differs from interpolating
 the original source samples before CRS conversion. In the equatorial example in requirement
 20, interpolating the source longitude samples produces a surface midpoint,
-but interpolating two exported ECEF (Earth-centred, Earth-fixed) endpoints
+but interpolating two exported ECEF endpoints
 produces a chord midpoint. An exporter that claims to preserve
 the original trajectory between samples must provide sufficient samples to
 meet a stated bound over that time range and identify the existing reader
@@ -2696,7 +2701,7 @@ and other geolocated assets.
 Digital twin platforms aggregate data from dozens of sources
 (LiDAR, photogrammetry, BIM, IoT sensors)
 into a unified 3D view of a city, campus, or infrastructure network.
-This data arrives in various CRS,
+This data arrives in various CRSs,
 and the platform must reproject all of it into a common frame.
 
 This proposal adds a standard mechanism
@@ -2718,7 +2723,7 @@ and runtime reprojection that this proposal describes.
 
 Military simulation and training environments
 require precise geolocation of terrain, buildings, and vehicles
-in CRS tied to national geodetic reference frames.
+in CRSs tied to national geodetic reference frames.
 Dynamic datums and coordinate epochs
 (supported in WKT 2 by `COORDINATEMETADATA`)
 are essential for high-precision positioning.
@@ -2762,9 +2767,9 @@ instead of simple EPSG integer codes, for five reasons.
    It contains the complete CRS definition,
    so no external registry lookup is needed at runtime.
 
-2. **WKT supports custom CRS.**
-   Site calibration grids, local engineering CRS,
-   and derived projected CRS have no EPSG code.
+2. **WKT supports custom CRSs.**
+   Site calibration grids, local engineering CRSs
+   and derived projected CRSs have no EPSG code.
    WKT can represent any CRS.
 
 3. **WKT embeds authority IDs.**
@@ -2789,7 +2794,7 @@ The authors rejected that option for three reasons.
 
 1. **A stage often contains multiple CRS zones.**
    Stage metadata is a single value;
-   a prim-based approach supports different CRS
+   a prim-based approach supports different CRSs
    at different points in the hierarchy.
 
 2. **A prim-level CRS composes through references and sublayers.**
