@@ -392,13 +392,6 @@ The CRS is a 3D local coordinate system centered at the Eiffel Tower,
 with east, north and up axes.
 The proposed CRS placement attributes on a model, which are separate from the
 CRS definition, locate the model within that CRS.
-Under the [decision on question 2](#decision-on-question-2-crs-placement-attributes),
-ordinary USD transforms apply after CRS placement and resolution.
-Under requirement 2, the CRS definition and the model placement keep their
-distinct roles. The decision on question 4 governs conformance of authored
-units and up axis. [Position components](#position-components) specifies the
-proposed initial component profile and its extension boundary. See
-[Stage metadata](#stage-metadata-metersperunit-and-upaxis).
 
 ```lisp
 GEODCRS["Local Tangent Plane at Eiffel Tower",
@@ -521,8 +514,6 @@ not part of the term.
 
 A **position** is a coordinate in a CRS, and an **offset** is a distance
 from another prim, in scene units.
-An anchor's location is a position. Model geometry beneath an anchor,
-up to but excluding any nested anchor, uses offsets.
 
 **Resolution** is the proposed computation that takes a composed stage and
 determines where each prim is located in one output CRS.
@@ -1454,8 +1445,6 @@ An enclosing project binding does not require
 a result to be produced in the binding's CRS first.
 The decision defines what the output means;
 it does not prescribe the computation path inside an engine.
-Authored project-specific placement must still be preserved under requirement 8.
-The decision on question 3 proposes the coordinate context for its adjustment.
 The proposal under question 9 adds the associated Cartesian scene chart
 for geographic output.
 
@@ -2509,10 +2498,8 @@ and time-code scale, not an unrecorded sample-generation history.
 ### Stage metadata: metersPerUnit and upAxis
 
 Under requirement 14, the proposed CRS binding changes neither `metersPerUnit` nor `upAxis`.
-Under the decision on question 4, the writer or assembler authors the
-unit and up-axis correctives, and readers honor those authored transforms.
-That conformance is separate from interpreting coordinates in the units
-their CRS declares, and from performing a requested coordinate conversion.
+Unit and up-axis conformance follows the
+[decision on question 4](#decision-on-question-4-authored-unit-and-up-axis-conformance).
 Scene conventions do not relabel source CRS coordinates.
 
 Requirement 13 fixes the component order of a coordinate tuple as easting,
