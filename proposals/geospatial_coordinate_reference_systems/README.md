@@ -625,9 +625,7 @@ The proposed design follows eight principles.
 
 7. The design is **extensible**.
    Third-party CRS libraries (PROJ, GDAL, Esri, Trimble)
-   can supply coordinate operations. The proposal specifies data and observable
-   runtime behavior, including validation and resolved queries. It does not
-   prescribe callable interfaces or a particular implementation architecture.
+   can supply coordinate operations.
 
 8. The design is **interoperable**.
    The design should facilitate round-trip exchange
@@ -675,9 +673,7 @@ and states no requirement of its own.
 
 These requirements constrain the geospatial data model and normative runtime
 behavior, including resolved queries; they do not prescribe callable APIs or
-an implementation architecture. Retained design sketches and prototype code
-later in this document do not settle the open questions or establish that
-the model is complete. An applied API schema is a USD data-model category,
+an implementation architecture. An applied API schema is a USD data-model category,
 distinct from a callable programming interface.
 
 #### Initial scope and roadmap
@@ -718,12 +714,6 @@ Choices made for the initial model must keep a path open to scene-authored
 selection and pinning, and to coordinate epochs.
 The epoch sketches retained in this document describe roadmap candidates,
 not initial conformance obligations.
-The placement fields and the WKT string normalization profile
-later in this document are concrete proposals under review;
-neither is a missing definition.
-The question table identifies the complete proposed contracts
-for frames, coordinate roles and declarations.
-Proposing a definition and agreeing to it are distinct steps.
 
 #### The CRS itself
 
@@ -1319,13 +1309,7 @@ rationale and risks.
 -->
 
 An answer to any of these questions is argued on whether the answer meets the requirements named.
-The decisions on questions 1 and 5 state design intent that already existed;
-the October 2 discussion also illustrated geographic source placement.
-The decisions on questions 7 and 8 record that discussion.
-The rows for these decided questions remain for traceability
-and do not reopen the answers. For questions 2, 3, 11, 13 and 14, the table separates
-existing requirements or agreed behavior from the specific choices still to be made.
-The proposal remains subject to author review.
+Rows for decided questions remain for traceability and do not reopen the answers.
 
 | # | Question | Requirements and status |
 |--:|---|---|
@@ -1345,51 +1329,41 @@ The proposal remains subject to author review.
 | 14 | How does a time-sampled export record its sampling so a reader can distinguish it from resolution of the original authored samples? | 18, 19, 20, 27, 30; Required ordinary USD bake with a double-precision origin agreed; detailed [representation and sampling guarantees](#explicit-export-and-sampling) remain under review |
 | 15 | How should a future extension represent and associate coordinate epochs, and what must it specify for epoch-dependent resolution? | 2, 3, 5, 7, 19, 21, 27, 28, 30; Roadmap: [coordinate epochs](#roadmap-question-15-coordinate-epochs), outside the initial scope |
 
-The table separates recorded direction from complete proposed definitions.
 Each runtime rule has one authoritative location, in the detailed design or in
-[evaluation](#evaluation). Dataset descriptions and distinguishing counterexamples
-in [Appendix C](#appendix-c-distinguishing-examples) are informative. Behavior pending
-review is defined, not missing, and coverage by an implementation does not establish adoption by the group.
+[evaluation](#evaluation). The decision sections below record each decision
+and link to that location. Dataset descriptions and distinguishing counterexamples
+in [Appendix C](#appendix-c-distinguishing-examples) are informative.
 
 ##### Decision on question 1: geographic source positions
-
 Under this decision, a model-placement position may be expressed in a geographic CRS,
 including as samples over time.
-The decision makes explicit the geographic CRS support listed in the Background section
-and the latitude/longitude/height anchor illustrated in the October 2 discussion.
 Angular position components are distinct
 from the model's ordinary length-valued transforms and offsets.
-The placement encoding and component mapping are proposed below,
-for review under questions 2 and 6.
+The placement encoding and component mapping are in
+[CRS association and model placement](#crs-association-and-model-placement).
 Interpolation in source space follows requirement 20.
-Permitting a geographic source position leaves open whether geographic coordinates
-provide the scene context for resolved geometry, oriented frames or bounds;
-question 9 covers that.
+Whether geographic coordinates provide the scene context for resolved geometry,
+oriented frames or bounds is question 9.
 
 ##### Decision on question 2: CRS placement attributes
-
 In this proposal, source position and physical model attitude are authored inputs,
 distinct from ordinary USD transforms.
 Projection convergence, scale and resolved orientation are computed at runtime
 and are not additional source properties.
 The proposal adds no `crs:scale` property.
 Intentional object scaling uses ordinary USD xformOps.
-The input-only meaning of source position and attitude is agreed.
 
-The proposed source representation records physical model attitude
-as one heading/pitch/roll tuple. A placement author
-can enter, inspect and correct the same physical angles supplied by a survey or
-orientation measurement, with their north/up references stated.
-A single tuple meets the workflow in requirement 9 directly.
-Author feedback supports this representation,
-and supports converting selected composed angle samples to poses before
-interpolation. The detailed physical conventions and sample-evaluation rules,
-proposed below, remain under model and runtime review.
+Physical model attitude is recorded as one heading/pitch/roll tuple,
+so that a placement author can enter, inspect and correct the angles
+supplied by a survey or orientation measurement, with their north/up references stated.
+Selected composed angle samples are converted to poses before interpolation.
 The equivalent quaternion is computed from the tuple
 and is not authored as a second source property.
+The field and evaluation conventions are in
+[CRS association and model placement](#crs-association-and-model-placement)
+and [Evaluation](#evaluation).
 
 ##### Decision on question 5: the position and offset boundary
-
 Under this decision, a direct CRS binding on model content
 establishes an anchor on the composed prim.
 The anchor's placement is expressed in the bound CRS.
@@ -1397,25 +1371,18 @@ Descendants of the anchor inherit its coordinate context and use ordinary scene 
 until another direct binding establishes a new anchor.
 An inherited CRS does not make each child translation
 a new absolute CRS position.
-The defined terms anchor, position and offset, together with binding inheritance,
-already define this boundary, so no second boundary declaration is required.
-The proposed authored-properties table under CRS association and model placement
-defines the authored position and attitude.
-The decision on question 3 specifies the coordinate context of project adjustments,
-which use ordinary USD transforms after CRS placement and resolution.
+No separate boundary declaration is required.
+The decision on question 3 specifies the coordinate context of project adjustments.
 
 ##### Decision on question 6: coordinate order
-
-The semantic tuple order is agreed,
-and so is the reversal of axis adaptation at the engine boundary.
-The proposed [component profile](#position-components) and
-[runtime coordinate transformation](#runtime-coordinate-transformation) specify
-the rules. Engine-native array order does not define a second convention.
-The interpretation of geographic scene charts
-is reviewed separately under question 9.
+Under this decision, coordinate tuples use the semantic component order in
+[Position components](#position-components), and an engine that adapts axis order
+at its boundary reverses that adaptation, as specified under
+[Runtime coordinate transformation](#runtime-coordinate-transformation).
+Engine-native array order does not define a second convention.
+Geographic scene charts are question 9.
 
 ##### Decision on question 11: coordinate domains and property roles
-
 Requirements 6 and 7 already establish
 composed subtree scope and independent source CRSs.
 Model vertices are local offsets, not absolute coordinates.
@@ -1424,32 +1391,17 @@ identifies a dataset, selected field and coordinate domain without introducing
 a general measurement-storage schema.
 The association uses an Xformable carrier prim, which preserves native values
 and permits the project adjustments that requirement 8 already requires.
-The association, dimensionality and consistency rules are proposed for review.
 
 ##### Decision on question 14: explicit export
-
-Requirements 19 and 30 already specify the export obligations.
-An explicit resolved export records its output CRS and,
-for time-varying content, how that content was sampled.
-The export preserves measurement values
-and their associations with positions and times.
-The export output is authored data in the recorded output CRS.
-When the output is read back, the reader must not repeat
+Under this decision, an explicit resolved export is an ordinary USD bake.
+The bake is authored data in a recorded output CRS,
+places its geometry under a double-precision origin and,
+for time-varying content, records how that content was sampled.
+When the export is read back, the reader must not repeat
 the original source-to-output placement conversion
 or depend on a private "already resolved" flag.
 Flattening the composed stage does not, by itself, perform this export.
-The placement and measurement-coordinate encodings follow questions
-2 and 11, and dependency-declaration maintenance follows question 12.
-The [proposed export rules](#explicit-export-and-sampling) also specify
-an explicit export origin that preserves precision,
-the extent and error obligations,
-and what the sampling record establishes.
-These rules record the actual exported schedule
-with existing sample keys and `timeCodesPerSecond`,
-and distinguish that schedule from a guarantee
-about the original trajectory between samples.
-USD Core has no authored interpolation-mode field,
-and the proposed rules do not introduce one.
+The rules are in [Explicit export and sampling](#explicit-export-and-sampling).
 
 ##### Decision on question 4: authored unit and up-axis conformance
 
@@ -1465,7 +1417,6 @@ It is also separate from interpreting the units that a CRS declares,
 and from performing a requested coordinate conversion.
 
 ##### Decision on question 3: working context and placement order
-
 An independently bound dataset retains its source CRS and coordinates.
 In the agreed order, resolution converts the source placement into the working CRS,
 applies the anchor's ordinary project adjustment in the working CRS,
@@ -1474,14 +1425,12 @@ Descendant xformOps retain their model-local meaning.
 The anchor's project adjustment includes its ordinary scale, rotation and translation.
 Resolution adds no further implicit adjustment stack to the final result.
 An inverse query reverses these steps when the required inverse is available.
-Author feedback also supports a working context taken from the enclosing binding,
-with a fallback, and a pivot at the model origin.
 Descendant offsets must remain reusable when an asset is
 referenced into another project.
 When the requested output CRS changes, the adjusted physical placement is preserved;
 the raw adjustment numbers are not reused along different output axes.
-The exact conventions for the chart, the complete stack, resets and instances
-remain a follow-up candidate, proposed in [evaluation](#evaluation).
+The working context, chart, pivot, resets and instances are specified in
+[Evaluation](#evaluation).
 
 ##### Decision on question 7: site calibration
 
@@ -1494,7 +1443,6 @@ under requirements 2 and 4, so no separate USD localization construct is needed.
 An unlocated engineering CRS on its own
 does not relate a grid to an Earth-referenced CRS.
 Individual asset placement remains separate under requirements 8 and 15.
-This decision answers the functional question from the October 2 discussion.
 It does not require an engine to support every calibration method,
 and it does not remove the resource checks in requirement 21.
 
@@ -1508,23 +1456,17 @@ The decision defines what the output means;
 it does not prescribe the computation path inside an engine.
 Authored project-specific placement must still be preserved under requirement 8.
 The decision on question 3 proposes the coordinate context for its adjustment.
-The October 2 discussion confirmed this behavior as intended;
-it is not a new output mode to design.
 The proposal under question 9 adds the associated Cartesian scene chart
 for geographic output.
 
 ##### Decision on question 12: dependency declaration
-
-The use of existing Profiles metadata,
-and the three coverage meanings (complete-positive, complete-empty and unknown),
-are agreed in substance.
-The proposed [declaration contract](#dependency-declaration-with-profiles)
+Under this decision, the dependency declaration uses existing Profiles metadata
+with three coverage meanings, which are complete-positive, complete-empty and unknown.
+The [declaration contract](#dependency-declaration-with-profiles)
 specifies conservative maintenance, entrypoint coverage above payloads,
 and validation before publishing.
-The versioned identities, and ownership of their approval, remain proposed.
 
 ##### Decision on question 13: operation and resource responsibility
-
 Under this decision, the transformation engine selects applicable geodetic operations
 between the authored source and selected output CRSs,
 and manages the required grids or other resources.
@@ -1534,22 +1476,14 @@ CRS definitions remain self-contained under requirement 1
 and authoritative under requirement 2.
 Some transformations still need external resources to compute.
 
-This decision records the responsibility agreed in the October 2 discussion.
-It does not guarantee that every engine can perform every request,
+The decision does not guarantee that every engine can perform every request,
 or that engines produce identical results from different valid operations.
-Requirements 17, 21 and 28 already require shared placement for
-visual and non-visual consumers, detectable failure without a substituted or
-partial placement, and operation/accuracy reporting. Those behaviors are not
-additional open decisions.
-Question 13 still covers two methods.
-The first establishes the approximation distance and valid extent under requirement 24.
-The second measures agreement between comparable operations under requirement 29.
-Operation accuracy alone does not measure placement approximation
-or supply a requested tolerance.
+Question 13 remains open for two methods, which establish the approximation
+distance and valid extent under requirement 24, and measure agreement between
+comparable operations under requirement 29.
 A comparison method must distinguish different valid operations from numerical drift,
 and must specify a distance measure for geographic coordinate outputs.
-Operation and resource controls authored in the scene,
-and coordinate epochs, remain roadmap work.
+The proposed methods are in [Extent and result comparison](#extent-and-result-comparison).
 
 ##### Roadmap question 15: coordinate epochs
 
@@ -1691,11 +1625,6 @@ or change existing point storage types.
 
 ### GeospatialCRS typed schema
 
-An author (the writer) defines one complete CRS
-as a WKT value and shares that definition.
-
-A consumer (the reader) uses the composed definition as the coordinate authority.
-
 This proposal adds `GeospatialCRS`,
 a concrete typed schema that defines a CRS as a first-class USD prim.
 
@@ -1760,12 +1689,6 @@ def CoordinateReferenceSystem "WGS84_UTM11N" (
 ```
 
 ### CRS association and model placement
-
-An author (the writer) binds a model
-and supplies the model's absolute position and physical attitude.
-
-A consumer (the reader) computes placement from those inputs
-and retains ordinary USD adjustments.
 
 This section proposes the definitions for questions 2 and 6.
 The proposed placement properties hold inputs only.
@@ -1902,12 +1825,6 @@ as well as the physical rotation.
 
 ### External measurement association
 
-An author (the writer) identifies
-the native asset, the selected field and the coordinate domain.
-
-A consumer (the reader) uses the declarations in the native format
-to keep values, coordinates and observation times paired.
-
 For question 11, this proposal adds a carrier:
 a new concrete typed schema, `GeospatialDataSource`,
 derived from `UsdGeomXformable` and with a direct `GeospatialCRSBindingAPI`.
@@ -1983,12 +1900,6 @@ remain unchanged. Optional visualization and analytical queries consume these
 same adjusted locations; adding a model anchor as well would place the locations twice.
 
 ### Dependency declaration with Profiles
-
-A publisher (the writer)
-maintains conservative coverage declarations outside payloads.
-
-A consumer (the reader) reads those declarations
-without loading or traversing the published content.
 
 For question 12, the declaration semantics are agreed
 and the identities remain proposed. The declarations use the existing
@@ -2130,17 +2041,9 @@ placement, project adjustment or a required operation.
 
 Axis reordering, unit conversion, authority-database replacement and dropping
 the conversion of a derived CRS such as a site calibration are not WKT string
-normalization. Resolution and normalization do not write source layers.
+normalization. Normalization does not write source layers.
 
 ## Runtime coordinate transformation
-
-An author (the writer) provides the source CRS and the placement or measurement inputs.
-
-A consumer (the reader) evaluates the declared order and returns results in the requested output context.
-
-The functional requirements and recorded decisions specify observable behavior,
-including resolved coordinate queries and scene placement. They do not require
-a particular library, callable API or rendering architecture.
 
 Under this proposal, the consumer selects the output CRS of a requested result.
 When the consumer selects none, the CRS bound to the composed `defaultPrim` applies,
@@ -2178,8 +2081,7 @@ position and model-attitude inputs; computed placement results are runtime data.
 The source is a static RGF93 v2b realization. Both working and output contexts
 are Lambert-93 in metres with ellipsoidal height, so this example needs no
 working-to-output transport. Geometry is already conformed to stage metres and
-Z-up; height, attitude and adjustments are illustrative. The heading/pitch/roll
-conventions remain under review. The example does not demonstrate surveyed placement,
+Z-up; height, attitude and adjustments are illustrative. The example does not demonstrate surveyed placement,
 an epoch or gravity-related height conversion, or a finite-extent affine certificate.
 
 Every panel uses the same camera and ground grid. Blue outlines show the
@@ -2330,11 +2232,8 @@ Descendant stacks retain their ordinary model-local meaning.
 Let `D` be the Core product of the descendant stacks below the anchor,
 including writer-authored conformance. The descendant stacks
 define the model-local point that is supplied to the intrinsic placement, `F(x * D)`.
-Author feedback supports this distinction between the anchor's stack and descendant stacks.
-The distinction makes the broad
-"transforms afterward" wording precise without changing the ordinary
-local-frame hierarchy of an asset. The complete chart and reset convention remain a
-candidate; agreement on the distinction is not adoption of the whole contract.
+The distinction between the anchor's stack and descendant stacks
+leaves the ordinary local-frame hierarchy of an asset unchanged.
 Interpreting raw child translations in working-grid axes would instead change
 their meaning when the model's geospatial attitude changes. A descendant reset
 terminates `D` at that reset and makes `A` identity, removing the
@@ -2449,12 +2348,7 @@ extent/error contract; the control points do not stand in for the whole surface.
 
 ### Observable outcomes and failures
 
-An author (the writer) preserves the input facts and corrects invalid authored associations.
-
-A consumer (the reader) returns the requested result with its context, or reports the specified failure.
-
-Under this proposal, resolution leaves source layers unchanged.
-Unsupported requests, broken bindings
+Under this proposal, unsupported requests, broken bindings
 and failed or incomplete operations fail visibly. A batch may report individual
 failures, but cannot return an unchanged failed coordinate as a successful
 placement. Results identify coordinate CRS, scene chart where used, operation,
@@ -2468,17 +2362,11 @@ placement and fresh-reader obligations of that export are specified under Explic
 
 ### Extent and result comparison
 
-An author or a requesting client (the writer) states the extent and the required physical tolerance.
-
-A consumer (the reader) reports the supported accuracy and compares results in a meaningful physical metric.
-
-This section proposes a clarification of question 13.
-The obligations below apply to observable results;
-they prescribe neither callable interfaces nor the approximation algorithm of an engine.
+This section proposes the extent and comparison rules for question 13.
+The rules do not prescribe the approximation algorithm of an engine.
 
 Operation-attributed accuracy, model-placement approximation and agreement
-between implementations are reported separately. An unknown operation accuracy
-is reported as unknown, not as zero. Requirement 28 does not require a full propagation of
+between implementations are reported separately. Requirement 28 does not require a full propagation of
 geodetic uncertainty through every scene transform.
 
 An approximation claim states its spatial extent, evaluated time or time range,
@@ -2523,18 +2411,13 @@ difference in metres in the same declared vertical reference. These diagnostics
 have distinct meanings; degrees and metres are not Cartesian components.
 A 2D geographic query supports horizontal surface-distance comparison only,
 explicitly named as such, and supplies no physical 3D distance.
-These comparison conventions are proposed; they are not an OGC-mandated metric
-or a decision adopted on a call.
+These comparison conventions are proposed by this document; OGC does not mandate them.
 Geographic scene results use their identified Cartesian chart.
 The request or a documented comparison case supplies the acceptance distance.
 The acceptance distance is not guessed after seeing the results
 or stored in an undocumented scene attribute.
 
 ### Explicit export and sampling
-
-A publisher (the writer) explicitly bakes a derived copy and declares the sampling and coverage of that copy.
-
-An ordinary USD consumer (the reader) uses the baked geometry and transforms without resolving source placement again.
 
 This section proposes a clarification of question 14 that uses existing USD fields.
 A resolved export is a new authored dataset in its recorded output CRS. Baking resolved
@@ -2821,66 +2704,6 @@ Approaches A, B and C were explored in
 [proof-of-concept implementations](https://github.com/mistafunk/aousd-geospatial-pocs),
 and those implementations informed the final design.
 
-### Status of earlier design questions
-
-Each entry below states the status of an item from the earlier design list
-against the functional decisions above. The entry numbers are local to this
-list and are not functional question identifiers. Implementation choices and
-additional interoperability work do not reopen settled coordinate behavior.
-
-1. **Unit and up-axis conformance.**
-   Under the decision on functional question 4, the writer or assembler
-   authors the correctives. That decision does not change the coordinate
-   meaning that the CRS declares.
-
-2. **Axis mapping.**
-   Requirement 13 fixes the easting/northing/up tuple order, independent of
-   source storage order and of the axis order that the CRS declares. The
-   decision on functional question 6 also requires an exact representation
-   of the placement basis in stage axes and units.
-
-3. **Third-party library abstraction.**
-   Callable signatures and plugin registration are left to implementations.
-   The runtime sketch in this proposal does not define a standard programming interface.
-   Requirement 21 already requires detectable failure, with no substitute or
-   partial placement, and requirement 28 requires reporting of the operation
-   used and its accuracy.
-   Coordinate-epoch representation is deferred under functional question 15;
-   the `COORDINATEMETADATA` wrapper example does not settle that representation
-   for the initial model.
-
-4. **WKT validation.**
-   Requirements 21 and 27 distinguish checks possible on authored data from
-   failures discoverable only during resolution; requirement 31 also requires
-   checking the prescribed normal form. These three requirements set observable
-   validation obligations. They do not require the USD core parser to interpret
-   WKT on every stage read. The proposed lexical profile and comparison contract
-   are under review in functional question 10.
-
-5. **Single-precision geometry.**
-   The proposed anchor/detail design and requirement 23 already preserve
-   authored local detail at geospatial magnitudes; requirement 24 bounds
-   placement error over an extent. Double-precision geometry support is
-   additional work. This proposal does not make it a prerequisite for every
-   georeferenced asset.
-
-6. **Reprojection performance.**
-   Caching, level of detail (LOD) and batching are implementation choices.
-   They must preserve shared placement, supported failure behavior and stated
-   approximation limits under requirements 17, 21 and 24. This proposal selects
-   no standard cache or Hydra strategy.
-
-7. **glTF interop.**
-   Alignment with the glTF geospatial extension remains interoperability work.
-   This proposal does not define a formal USD/glTF mapping. Any such mapping
-   must preserve the coordinate and placement meaning that this proposal
-   establishes, and must not select a second geospatial model.
-
-8. **IFC 5 requirements.**
-   Additional IFC use cases can inform future requirements and mapping work.
-   Mentioning IFC in this proposal does not supply missing model-placement,
-   axis-mapping or sampling rules for the functional questions above.
-
 ### Risks
 
 1. **WKT complexity.**
@@ -2942,7 +2765,6 @@ has adopted them.
 | **Esri HQ placement demo** | Python + usd-core + pyproj, USDA scene files | This proposal's accompanying files |
 
 ## Remaining review and later work
-
 The terms and functional requirements are merged. Remaining review of the
 proposed model and runtime covers these contracts:
 
@@ -2953,14 +2775,19 @@ proposed model and runtime covers these contracts:
 - bake and sampling guarantees
 
 With the dependency coverage rules agreed, the Profiles adoption questions
-still in focus are identity/versioning and approval ownership. Selected
-build-loop demonstrations and explicit counterexamples inform that review.
-Whether a prototype succeeds or fails is separate from whether the group agrees.
+still in focus are identity/versioning and approval ownership.
 
 Schema registration, consumer integrations, interoperability mappings and
 additional geometry precision support are implementation work or later work.
 This proposal does not prescribe an architecture for them or add them to the
 initial scope as prerequisites.
+The validation obligations in requirements 21, 27 and 31 do not require the
+USD core parser to interpret WKT on every stage read.
+Caching, level of detail (LOD) and batching are implementation choices.
+They must preserve shared placement, supported failure behavior and stated
+approximation limits under requirements 17, 21 and 24.
+A future USD/glTF mapping must preserve the coordinate and placement meaning
+that this proposal establishes, and must not select a second geospatial model.
 
 ## References
 
